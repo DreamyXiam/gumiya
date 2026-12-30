@@ -12,15 +12,15 @@ class SetOsuUsernameForm(UserForm):
         max_length=255,
         required=True,
         help_text=(
-            "Usernames are case sensitive, capitalization must match the way your username is displayed in in-game "
-            "chat. Spaces in your username should be replaced with underscores (_)."
+            "Matching is case-insensitive during verification and spaces are "
+            "automatically replaced with underscores (_)."
         ),
     )
 
     def clean_username(self):
-        value = self.cleaned_data["username"]
+        value = OsuUsername.objects.normalize_username(self.cleaned_data["username"])
         try:
-            osu_username = OsuUsername.objects.get(username=value)
+            osu_username = OsuUsername.objects.get_by_username(value)
             if osu_username.user == self.user:
                 raise forms.ValidationError(
                     _("This Osu! username is already linked to your account.")

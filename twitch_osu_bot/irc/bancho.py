@@ -54,8 +54,8 @@ class GumiyaBanchoPlugin(BaseBanchoPlugin):
         self.bot.log.info(f"[bancho] New verification request from {username}: {key}")
 
         try:
-            osu_username = await sync_to_async(OsuUsername.objects.get)(
-                username=username
+            osu_username = await sync_to_async(OsuUsername.objects.get_by_username)(
+                username
             )
         except OsuUsername.DoesNotExist:
             self.bot.log.debug("[bancho] - User is not linked to any twitch accounts")
@@ -80,6 +80,10 @@ class GumiyaBanchoPlugin(BaseBanchoPlugin):
             self.bot.privmsg(mask.nick, "Invalid verification code.")
             return
         try:
+            canonical_username = OsuUsername.objects.normalize_username(username)
+            if osu_username.username != canonical_username:
+                osu_username.username = canonical_username
+                confirmation.osu_username = osu_username
             await sync_to_async(confirmation.confirm)()
             self.bot.log.debug("[bancho] - Verification confirmed")
             msg = "Congratulations, you are now verified."

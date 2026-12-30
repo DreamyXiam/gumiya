@@ -6,7 +6,22 @@ from django.utils import timezone
 
 
 class OsuUsernameManager(models.Manager):
+    @staticmethod
+    def normalize_username(username):
+        return username.strip().replace(" ", "_")
+
+    def get_by_username(self, username):
+        normalized = self.normalize_username(username)
+        try:
+            return self.get(username=normalized)
+        except self.model.DoesNotExist:
+            match = self.filter(username__iexact=normalized).first()
+            if match is None:
+                raise self.model.DoesNotExist
+            return match
+
     def set_username(self, request, user, username, message=False):
+        username = self.normalize_username(username)
         try:
             osu_username = self.get(user=user)
             if osu_username.username != username:
