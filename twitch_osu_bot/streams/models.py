@@ -22,6 +22,9 @@ class TwitchUser(models.Model):
         on_delete=models.CASCADE,
     )
     twitch_id = models.IntegerField(_("Twitch user ID"), unique=True)
+    login = models.CharField(
+        _("Twitch channel name"), max_length=64, blank=True, default=""
+    )
     logo = models.URLField(_("Twitch logo URL"), default="")
     updated = models.DateTimeField(_("last updated"), auto_now=True)
     objects = TwitchUserManager()
@@ -40,8 +43,15 @@ class TwitchUser(models.Model):
         if twitch_user.user.username != data["display_name"]:
             twitch_user.user.username = data["display_name"]
             twitch_user.user.save()
+        needs_save = twitch_user.pk is None
+        login = data.get("login", "")
+        if login and twitch_user.login != login:
+            twitch_user.login = login
+            needs_save = True
         if twitch_user.logo != data["profile_image_url"]:
             twitch_user.logo = data["profile_image_url"]
+            needs_save = True
+        if needs_save:
             twitch_user.save()
         return twitch_user
 
