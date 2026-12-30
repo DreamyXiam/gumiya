@@ -23,12 +23,8 @@ class TestOsuUsernameMatching(TestCase):
 
     def test_get_by_username_is_case_and_space_insensitive(self):
         osu_user = OsuUsernameFactory(username="Cookiezi_Fan")
-        self.assertEqual(
-            OsuUsername.objects.get_by_username("cookiezi fan"), osu_user
-        )
-        self.assertEqual(
-            OsuUsername.objects.get_by_username("COOKIEZI_FAN"), osu_user
-        )
+        self.assertEqual(OsuUsername.objects.get_by_username("cookiezi fan"), osu_user)
+        self.assertEqual(OsuUsername.objects.get_by_username("COOKIEZI_FAN"), osu_user)
 
     def test_form_rejects_case_and_space_duplicate(self):
         owner = UserFactory()
