@@ -75,11 +75,11 @@
             </tr>
             <tr>
               <th>Minimum star rating</th>
-              <td>{{ object.twitch_user.bot_options.beatmap_min_stars }}</td>
+              <td>{% if object.twitch_user.bot_options.beatmap_min_stars is not None %}{{ object.twitch_user.bot_options.beatmap_min_stars }}{% else %}No limit{% endif %}</td>
             </tr>
             <tr>
               <th>Maximum star rating</th>
-              <td>{{ object.twitch_user.bot_options.beatmap_max_stars }}</td>
+              <td>{% if object.twitch_user.bot_options.beatmap_max_stars is not None %}{{ object.twitch_user.bot_options.beatmap_max_stars }}{% else %}No limit{% endif %}</td>
             </tr>
           </table>
           <a class="btn btn-primary" href="{% url 'streams:settings' %}">{% trans "Change bot settings" %}</a>

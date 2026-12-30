@@ -81,34 +81,46 @@ class GumiyaTwitchPlugin(BaseTwitchPlugin):
                     )
                 raise BeatmapValidationError(reason)
             elif (
-                diff.star_rating >= options.beatmap_min_stars
-                and diff.star_rating <= options.beatmap_max_stars
+                options.beatmap_min_stars is None
+                or diff.star_rating >= options.beatmap_min_stars
+            ) and (
+                options.beatmap_max_stars is None
+                or diff.star_rating <= options.beatmap_max_stars
             ):
                 valid_beatmaps.append((beatmap, diff))
         if not valid_beatmaps:
             beatmap, diff = beatmaps[0]
+            min_stars = options.beatmap_min_stars
+            max_stars = options.beatmap_max_stars
+            if min_stars is not None and max_stars is not None:
+                range_text = "in range {:g} ★ to {:g} ★".format(
+                    round(min_stars, 2),
+                    round(max_stars, 2),
+                )
+            elif min_stars is not None:
+                range_text = "at least {:g} ★".format(round(min_stars, 2))
+            else:
+                range_text = "at most {:g} ★".format(round(max_stars, 2))
             if len(beatmaps) > 1:
                 reason = (
                     "Rejecting mapset {} - {} (by {}): "
-                    "Must contain at least one beatmap with difficulty in range {:g} to {:g} ★".format(
+                    "Must contain at least one beatmap with difficulty {}".format(
                         mapset.artist,
                         mapset.title,
                         mapset.creator,
-                        round(options.beatmap_min_stars, 2),
-                        round(options.beatmap_max_stars, 2),
+                        range_text,
                     )
                 )
             else:
                 reason = (
                     "Rejecting beatmap {} - {} [{}] (by {}) {:g} ★: "
-                    "Difficulty must be in range {:g} ★ to {:g} ★".format(
+                    "Difficulty must be {}".format(
                         mapset.artist,
                         mapset.title,
                         beatmap.version,
                         mapset.creator,
                         round(diff.star_rating, 2),
-                        round(options.beatmap_min_stars, 2),
-                        round(options.beatmap_max_stars, 2),
+                        range_text,
                     )
                 )
             raise BeatmapValidationError(reason)

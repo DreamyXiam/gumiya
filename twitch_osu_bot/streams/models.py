@@ -84,11 +84,15 @@ class BotOptions(models.Model):
         _("minimum allowed stars for beatmap requests"),
         validators=[MinValueValidator(0.0)],
         default=0.0,
+        null=True,
+        blank=True,
     )
     beatmap_max_stars = models.FloatField(
         _("maximum allowed stars for beatmap requests"),
         validators=[MinValueValidator(0.0)],
         default=10.0,
+        null=True,
+        blank=True,
     )
 
     @property

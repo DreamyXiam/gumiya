@@ -43,6 +43,10 @@ class BotOptionsForm(forms.ModelForm):
             "beatmap_min_stars": _("Minimum allowed star rating for beatmap requests"),
             "beatmap_max_stars": _("Maximum allowed star rating for beatmap requests"),
         }
+        help_texts = {
+            "beatmap_min_stars": _("Leave blank for no minimum limit."),
+            "beatmap_max_stars": _("Leave blank for no maximum limit."),
+        }
 
     def __init__(self, *args, **kwargs):
         super(BotOptionsForm, self).__init__(*args, **kwargs)
@@ -53,9 +57,9 @@ class BotOptionsForm(forms.ModelForm):
         return ",".join([str(x) for x in self.cleaned_data["beatmap_allowed_status"]])
 
     def _clean_stars(self):
-        min_stars = self.cleaned_data["beatmap_min_stars"]
-        max_stars = self.cleaned_data["beatmap_max_stars"]
-        if min_stars >= max_stars:
+        min_stars = self.cleaned_data.get("beatmap_min_stars")
+        max_stars = self.cleaned_data.get("beatmap_max_stars")
+        if min_stars is not None and max_stars is not None and min_stars >= max_stars:
             raise forms.ValidationError(
                 _("Minimum star rating must be less than maximum star rating")
             )
