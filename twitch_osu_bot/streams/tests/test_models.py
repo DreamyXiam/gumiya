@@ -15,27 +15,64 @@ class TestTwitchUser(TestCase):
 
     @patch("twitch_osu_bot.streams.models.TwitchApi.from_user")
     def test_update_or_create(self, mock_from_user):
-        # example GET_USER response from twitch api docs
+        # example GET_USERS response from Twitch Helix API docs
         data = {
-            "_id": 44322889,
-            "bio": "Just a gamer playing games and chatting. :)",
-            "created_at": "2013-06-03T19:12:02Z",
-            "display_name": "dallas",
-            "email": "email-address@provider.com",
-            "email_verified": True,
-            "logo": "https://static-cdn.jtvnw.net/jtv_user_pictures/dallas-profile_image-1a2c906ee2c35f12-300x300.png",
-            "name": "dallas",
-            "notifications": {"email": False, "push": True},
-            "partnered": False,
-            "twitter_connected": False,
+            "id": "44322889",
+            "login": "dallas_login",
+            "display_name": "Dallas Display",
             "type": "staff",
-            "updated_at": "2016-12-14T01:01:44Z",
+            "broadcaster_type": "",
+            "description": "Just a gamer playing games and chatting. :)",
+            "profile_image_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/dallas-profile_image-1a2c906ee2c35f12-300x300.png",
+            "offline_image_url": "",
+            "view_count": 0,
+            "created_at": "2013-06-03T19:12:02Z",
         }
 
         api = MagicMock()
         api.get_user = MagicMock(return_value=data)
         mock_from_user.return_value = api
-        self.assertEqual(TwitchUser.update_or_create(self.user).twitch_id, 44322889)
+        twitch_user = TwitchUser.update_or_create(self.user)
+        self.assertEqual(twitch_user.twitch_id, 44322889)
+        self.assertEqual(twitch_user.login, "dallas_login")
+        self.assertEqual(twitch_user.user.username, "Dallas Display")
+        self.assertEqual(twitch_user.channel_name, "dallas_login")
+        self.assertEqual(twitch_user.logo, data["profile_image_url"])
+
+    def test_channel_name_fallback_when_login_blank(self):
+        twitch_user = TwitchUser.objects.create(
+            user=self.user, twitch_id=12345, login=""
+        )
+        self.assertEqual(twitch_user.channel_name, self.user.username)
+
+    def test_user_detail_template_uses_channel_login(self):
+        from types import SimpleNamespace
+
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+
+        self.user.username = "Display Name"
+        self.user.save()
+        twitch_user = TwitchUser.objects.create(
+            user=self.user, twitch_id=12345, login="real_channel_login"
+        )
+        bot_options = BotOptionsFactory(twitch_user=twitch_user)
+        twitch_user.bot_options = bot_options
+        user_stub = SimpleNamespace(
+            username=self.user.username,
+            is_authenticated=True,
+            osu_username=None,
+            twitch_user=twitch_user,
+        )
+        request = RequestFactory().get("/profile/")
+        request.user = user_stub
+        html = render_to_string(
+            "users/user_detail.html",
+            {"object": user_stub, "request": request},
+        )
+        self.assertIn("https://www.twitch.tv/real_channel_login", html)
+        self.assertIn("twitch.tv/real_channel_login", html)
+        self.assertNotIn("twitch.tv/Display Name", html)
 
 
 class TestBotOptions(TestCase):

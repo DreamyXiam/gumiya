@@ -18,7 +18,7 @@
             <fieldset class="blockLabels">
               <dl class="row">
                 <dt class="col-sm-2">Twitch</dt>
-                <dd class="col-sm-10"><a href="https://www.twitch.tv/{{ object.username }}">twitch.tv/{{ object.username }}</a></dd>
+                <dd class="col-sm-10"><a href="https://www.twitch.tv/{{ object.twitch_user.channel_name|default:object.username }}">twitch.tv/{{ object.twitch_user.channel_name|default:object.username }}</a></dd>
                 {% if object.osu_username %}
                 <dt class="col-sm-2">osu!</dt>
                 <dd class="col-sm-10">

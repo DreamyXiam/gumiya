@@ -22,9 +22,16 @@ class TwitchUser(models.Model):
         on_delete=models.CASCADE,
     )
     twitch_id = models.IntegerField(_("Twitch user ID"), unique=True)
+    login = models.CharField(
+        _("Twitch login name"), max_length=64, blank=True, default=""
+    )
     logo = models.URLField(_("Twitch logo URL"), default="")
     updated = models.DateTimeField(_("last updated"), auto_now=True)
     objects = TwitchUserManager()
+
+    @property
+    def channel_name(self):
+        return self.login or self.user.username
 
     @classmethod
     def update_or_create(cls, user):
@@ -33,15 +40,24 @@ class TwitchUser(models.Model):
         data = api.get_user()
         if not data:
             raise ValueError(f"no twitch API data for user {user}")
+        twitch_id = int(data["id"])
         try:
-            twitch_user = cls.objects.get(user=user, twitch_id=data["id"])
+            twitch_user = cls.objects.get(user=user, twitch_id=twitch_id)
         except cls.DoesNotExist:
-            twitch_user = cls(user=user, twitch_id=data["id"])
+            twitch_user = cls(user=user, twitch_id=twitch_id)
         if twitch_user.user.username != data["display_name"]:
             twitch_user.user.username = data["display_name"]
             twitch_user.user.save()
-        if twitch_user.logo != data["profile_image_url"]:
-            twitch_user.logo = data["profile_image_url"]
+        changed = twitch_user.pk is None
+        login = data.get("login", "")
+        if twitch_user.login != login:
+            twitch_user.login = login
+            changed = True
+        profile_image_url = data.get("profile_image_url", "")
+        if twitch_user.logo != profile_image_url:
+            twitch_user.logo = profile_image_url
+            changed = True
+        if changed:
             twitch_user.save()
         return twitch_user
 
